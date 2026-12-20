@@ -2,6 +2,10 @@
 build/
 out/
 
+# Isolated build-time Python venv (created by CMake in the project root,
+# shared across all build directories)
+tooling_venv/
+
 # CMake generated files
 CMakeCache.txt
 CMakeFiles/
@@ -17,8 +21,6 @@ cmake_install.cmake
 
 # Compiled binaries
 *.dll
-!original_dlls/*.dll
-!original_dlls/**/*.dll
 *.exe
 *.lib
 *.exp

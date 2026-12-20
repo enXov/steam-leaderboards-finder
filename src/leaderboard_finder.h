@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <cstdio>
 #include <cstring>
+#include <cstdint>
 #include <string>
 #include <set>
 
@@ -192,7 +193,7 @@ static void Run() {
     // Fallback: try direct access
     if (!g_vtableHooked) {
         auto fnGetUser = reinterpret_cast<HSteamUser (__cdecl *)()>(
-            GetProcAddress(hSteamAPI, "SteamAPI_GetHSteamUser"));
+            reinterpret_cast<uintptr_t>(GetProcAddress(hSteamAPI, "SteamAPI_GetHSteamUser")));
         if (fnGetUser && g_origFindIface) {
             HSteamUser hUser = fnGetUser();
             if (hUser != 0) {

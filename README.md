@@ -26,23 +26,47 @@ Hard Leaderboard | SortMethod=Ascending | DisplayType=Numeric
 
 ## Building
 
-Requires MSVC (x64). Build via GitHub Actions:
+Exports are extracted automatically at CMake configure time by `tools/extract_exports.py` from any x64 Windows DLL passed via `-DDLL_SOURCE` (see [tools/README.md](tools/README.md) for details). Any commonly loaded x64 DLL works (e.g., `winmm.dll`, `version.dll`), and `-DPROXY_METHOD=runtime` is recommended for maximum compatibility with games (`linker` is the default).
 
-1. Go to **Actions** → **Build DLL Proxy**
-2. Select `winmm` as DLL type and `runtime` as proxy method
-3. Download the artifact
+Requires Python 3.8+ — if `pefile` is not installed for the Python interpreter CMake selects, CMake automatically provisions it in an isolated `tooling_venv/` at the repository root.
 
-Or build locally:
+> **Note:** CMake cache values (such as `PROXY_METHOD` or `FORWARD_TARGET_PATH`) persist across re-runs in the same `build/` directory. Pass all flags explicitly or delete `build/` when changing options.
+
+### Linux (MinGW-w64 Cross-Build)
+
+Requirements: `mingw-w64-gcc` (`x86_64-w64-mingw32-g++`), CMake 3.15+, Python 3.8+, and an x64 target DLL (e.g., `winmm.dll` from Windows/Proton/Wine).
 
 ```bash
-cmake -B build -DDLL_TYPE=winmm -DPROXY_METHOD=runtime
+cmake -B build -DCMAKE_SYSTEM_NAME=Windows \
+      -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ \
+      -DDLL_SOURCE=/path/to/winmm.dll \
+      -DPROXY_METHOD=runtime
+cmake --build build
+```
+
+Output: `build/<dll_name>.dll` (e.g., `build/winmm.dll`).
+
+### Windows (MSVC)
+
+Requirements: MSVC x64 (Visual Studio 2019+ or Build Tools), CMake 3.15+, and Python 3.8+.
+
+```bash
+cmake -B build -DDLL_SOURCE=C:\Windows\System32\winmm.dll -DPROXY_METHOD=runtime
 cmake --build build --config Release
 ```
+
+Output: `build/Release/<dll_name>.dll` (e.g., `build/Release/winmm.dll`).
+
+### Additional CMake Options
+
+- `-DPROXY_METHOD=linker|runtime`: Export forwarding mode (`linker` is the default; `runtime` is recommended for games).
+- `-DFORWARD_TARGET_PATH=<orig>.dll`: Forward to a renamed non-system DLL next to the proxy instead of `System32\<dll>`.
+- `-DDLL_SOURCE="a.dll;b.dll"`: Combine multiple x64 DLLs into a single proxy (first entry sets the output name and keeps ordinals; additional entries are merged name-only).
 
 ## Usage
 
 1. Place the built DLL in the game's executable directory (next to the `.exe`)
-2. Add the following to Steam launch options:
+2. Add the following to Steam launch options (adjust the DLL name if built from a DLL other than `winmm.dll`):
    ```
    WINEDLLOVERRIDES="winmm=n,b" %command%
    ```
